@@ -120,7 +120,7 @@ function ModalNuevoPeso({ idLote, onCerrar, onCreado }) {
     setEnviando(true);
     try {
       const payload = {
-        id_lote: Number(idLote),
+        lote: Number(idLote),
         fecha: form.fecha,
         peso_obtenido: pesoNum,
         observaciones: form.observaciones.trim(),
@@ -128,7 +128,8 @@ function ModalNuevoPeso({ idLote, onCerrar, onCreado }) {
 
       const res = await apiServer("pesos", {
         method: "POST",
-        body: payload,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
 
       extraerData(res);
@@ -278,9 +279,9 @@ function Pesos({ idLote }) {
   const promedioPeso =
     pesos.length > 0
       ? (
-          pesos.reduce((acc, item) => acc + Number(item.peso_obtenido ?? 0), 0) /
-          pesos.length
-        ).toFixed(3)
+        pesos.reduce((acc, item) => acc + Number(item.peso_obtenido ?? 0), 0) /
+        pesos.length
+      ).toFixed(3)
       : "—";
 
   return (

@@ -1,10 +1,7 @@
-/* ==========================================
-   GASTOS DEL LOTE + MODAL DE REGISTRO
-   ========================================== */
 .gst-shell {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .gst-top {
@@ -13,17 +10,28 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  background: var(--color-blanco, #ffffff);
-  border: 1px solid var(--color-borde, #e2e8f0);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 20px 24px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.gst-eyebrow {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #15803d;
+  margin-bottom: 4px;
 }
 
 .gst-titulo {
   margin: 0 0 4px;
-  font-size: 1.2rem;
+  font-size: 1.22rem;
   font-weight: 800;
-  color: var(--color-texto, #0f172a);
+  color: #0f172a;
 }
 
 .gst-subtitulo {
@@ -49,16 +57,17 @@
 }
 
 .gst-metrica span {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #64748b;
 }
 
 .gst-metrica strong {
-  font-size: 1rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
 .gst-metrica.is-destacada {
@@ -70,51 +79,88 @@
   color: #15803d;
 }
 
-/* Botones */
-.gst-btn-primario {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 10px;
-  background: var(--color-verde, #16a34a);
-  color: #ffffff;
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.14s ease;
-}
-
-.gst-btn-primario:hover:not(:disabled) {
-  background: #15803d;
-}
-
-.gst-btn-primario:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.gst-btn-secundario {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+/* Distribución por tipo */
+.gst-distribucion {
   background: #ffffff;
-  color: #334155;
-  font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.gst-btn-secundario:hover:not(:disabled) {
-  background: #f8fafc;
+.gst-dist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #475569;
 }
 
-/* Filtros */
+.gst-dist-head strong {
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.gst-dist-bar {
+  width: 100%;
+  height: 9px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.gst-dist-seg {
+  height: 100%;
+  background: #64748b;
+  transition: width 0.3s ease;
+}
+
+.gst-seg--alimento-inicio { background: #16a34a; }
+.gst-seg--alimento-engorde { background: #65a30d; }
+.gst-seg--transporte { background: #0284c7; }
+.gst-seg--medicina { background: #d97706; }
+.gst-seg--compra-pollito { background: #7c3aed; }
+
+.gst-dist-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.gst-leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gst-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.gst-dot--alimento-inicio { background: #16a34a; }
+.gst-dot--alimento-engorde { background: #65a30d; }
+.gst-dot--transporte { background: #0284c7; }
+.gst-dot--medicina { background: #d97706; }
+.gst-dot--compra-pollito { background: #7c3aed; }
+
+/* Toolbar de filtros y búsqueda */
+.gst-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .gst-filtros {
   display: flex;
   align-items: center;
@@ -145,7 +191,24 @@
   border-color: #0f172a;
 }
 
-/* Grid de tarjetas */
+.gst-search {
+  height: 34px;
+  min-width: 210px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 0.82rem;
+  color: #0f172a;
+  outline: none;
+}
+
+.gst-search:focus {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+}
+
+/* Grid y tarjetas de gasto */
 .gst-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -153,21 +216,27 @@
 }
 
 .gst-card {
-  background: var(--color-blanco, #ffffff);
-  border: 1px solid var(--color-borde, #e2e8f0);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #cbd5e1;
   border-radius: 14px;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
+.gst-card--alimento-inicio { border-left-color: #16a34a; }
+.gst-card--alimento-engorde { border-left-color: #65a30d; }
+.gst-card--transporte { border-left-color: #0284c7; }
+.gst-card--medicina { border-left-color: #d97706; }
+.gst-card--compra-pollito { border-left-color: #7c3aed; }
+
 .gst-card:hover {
   transform: translateY(-2px);
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
 }
 
 .gst-card-top {
@@ -178,35 +247,32 @@
 }
 
 .gst-badge {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   padding: 4px 10px;
   border-radius: 999px;
   background: #f1f5f9;
   color: #334155;
 }
 
-.gst-badge.alimento {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.gst-badge.transporte {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-
-.gst-badge.medicina {
-  background: #fef3c7;
-  color: #b45309;
-}
+.gst-badge.alimento-inicio { background: #dcfce7; color: #15803d; }
+.gst-badge.alimento-engorde { background: #ecfccb; color: #3f6212; }
+.gst-badge.transporte { background: #e0f2fe; color: #0369a1; }
+.gst-badge.medicina { background: #fef3c7; color: #b45309; }
+.gst-badge.compra-pollito { background: #ede9fe; color: #6d28d9; }
 
 .gst-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: #94a3b8;
   font-weight: 600;
+}
+
+.gst-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .gst-concepto {
@@ -217,6 +283,11 @@
   line-height: 1.35;
 }
 
+.gst-fecha {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
 .gst-card-bottom {
   display: flex;
   align-items: center;
@@ -225,21 +296,63 @@
   border-top: 1px solid #f1f5f9;
 }
 
-.gst-fecha {
-  font-size: 0.8rem;
-  color: #64748b;
+.gst-monto-wrap {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .gst-monto {
-  font-size: 1.05rem;
+  font-size: 1.06rem;
   font-weight: 800;
   color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Vacío / error / skeleton */
+.gst-peso {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botones, vacío, skeleton y modal */
+.gst-btn-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gst-btn-primario:hover:not(:disabled) { background: #15803d; }
+.gst-btn-primario:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.gst-btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .gst-vacio {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px dashed #cbd5e1;
   border-radius: 16px;
   padding: 36px 20px;
   text-align: center;
@@ -249,16 +362,8 @@
   gap: 12px;
 }
 
-.gst-vacio p {
-  margin: 0;
-  color: #64748b;
-  font-size: 0.92rem;
-}
-
-.gst-vacio.is-error p {
-  color: #b91c1c;
-  font-weight: 600;
-}
+.gst-vacio p { margin: 0; color: #64748b; font-size: 0.92rem; }
+.gst-vacio.is-error p { color: #b91c1c; font-weight: 600; }
 
 .gst-sk {
   height: 124px;
@@ -269,15 +374,10 @@
 }
 
 @keyframes gst-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
-/* Modal */
 .gst-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -319,12 +419,7 @@
   margin-bottom: 4px;
 }
 
-.gst-modal-head h3 {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: #0f172a;
-}
+.gst-modal-head h3 { margin: 0; font-size: 1.2rem; font-weight: 800; }
 
 .gst-modal-close {
   width: 32px;
@@ -337,28 +432,9 @@
   cursor: pointer;
 }
 
-.gst-modal-close:hover:not(:disabled) {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-.gst-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.gst-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.gst-field label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #334155;
-}
+.gst-form { display: flex; flex-direction: column; gap: 14px; }
+.gst-field { display: flex; flex-direction: column; gap: 6px; }
+.gst-field label { font-size: 0.8rem; font-weight: 700; color: #334155; }
 
 .gst-field input {
   padding: 10px 12px;
@@ -366,17 +442,11 @@
   border: 1px solid #cbd5e1;
   font-size: 0.92rem;
   color: #0f172a;
-  background: #ffffff;
-}
-
-.gst-field input:focus {
-  outline: 2px solid rgba(22, 163, 74, 0.25);
-  border-color: #16a34a;
 }
 
 .gst-tipo-selector {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -389,7 +459,6 @@
   font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .gst-tipo-chip.is-selected {
@@ -398,11 +467,7 @@
   color: #15803d;
 }
 
-.gst-row-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
+.gst-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .gst-form-error {
   padding: 10px 12px;
@@ -421,21 +486,12 @@
   margin-top: 6px;
 }
 
-/* Responsive */
 @media (max-width: 900px) {
-  .gst-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .gst-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 580px) {
-  .gst-top {
-    padding: 16px;
-  }
-
-  .gst-grid,
-  .gst-row-2,
-  .gst-tipo-selector {
-    grid-template-columns: 1fr;
-  }
+  .gst-top { padding: 16px; }
+  .gst-grid, .gst-row-2, .gst-tipo-selector { grid-template-columns: 1fr; }
+  .gst-search { width: 100%; }
 }

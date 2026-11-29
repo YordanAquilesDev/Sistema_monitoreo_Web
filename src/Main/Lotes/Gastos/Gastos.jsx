@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiServer } from "../../../utils/apiServer";
 import "./Gastos.css";
 
-const TIPOS_GASTO = ["ALIMENTO", "TRANSPORTE", "MEDICINA"];
+const TIPOS_GASTO = [
+  "ALIMENTO_INICIO",
+  "ALIMENTO_ENGORDE",
+  "TRANSPORTE",
+  "MEDICINA",
+];
 
 function fechaHoyInput() {
   const hoy = new Date();
@@ -37,24 +42,44 @@ function extraerLista(res) {
   return [];
 }
 
-function CardGasto({ gasto }) {
+function formatearTipo(tipo) {
+  return String(tipo || "GENERAL").replaceAll("_", " ");
+}
+
+function slugTipo(tipo) {
+  return String(tipo || "general")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+}
+
+function CardGasto({ gasto, totalGeneral }) {
   const tipo = String(gasto.tipo_gasto || "GENERAL").toUpperCase();
-  const claseTipo = tipo.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const claseTipo = slugTipo(tipo);
+  const monto = Number(gasto.monto_total ?? 0);
+  const pesoPct =
+    totalGeneral > 0 ? Math.min(100, (monto / totalGeneral) * 100) : 0;
 
   return (
-    <article className="gst-card">
+    <article className={`gst-card gst-card--${claseTipo}`}>
       <div className="gst-card-top">
-        <span className={`gst-badge ${claseTipo}`}>{tipo}</span>
+        <span className={`gst-badge ${claseTipo}`}>{formatearTipo(tipo)}</span>
         <span className="gst-id">
           #{String(gasto.id_gasto ?? 0).padStart(3, "0")}
         </span>
       </div>
 
-      <h4 className="gst-concepto">{gasto.concepto || "Sin concepto"}</h4>
+      <div className="gst-card-main">
+        <h4 className="gst-concepto">{gasto.concepto || "Sin concepto"}</h4>
+        <span className="gst-fecha">{formatearFecha(gasto.fecha)}</span>
+      </div>
 
       <div className="gst-card-bottom">
-        <span className="gst-fecha">{formatearFecha(gasto.fecha)}</span>
-        <strong className="gst-monto">{formatoMoneda(gasto.monto_total)}</strong>
+        <div className="gst-monto-wrap">
+          <strong className="gst-monto">{formatoMoneda(monto)}</strong>
+          {totalGeneral > 0 && (
+            <span className="gst-peso">{pesoPct.toFixed(1)}% del total</span>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -62,7 +87,7 @@ function CardGasto({ gasto }) {
 
 function ModalNuevoGasto({ idLote, onCerrar, onCreado }) {
   const [form, setForm] = useState({
-    tipo_gasto: "ALIMENTO",
+    tipo_gasto: TIPOS_GASTO[0],
     fecha: fechaHoyInput(),
     monto_total: "",
     concepto: "",
@@ -158,7 +183,7 @@ function ModalNuevoGasto({ idLote, onCerrar, onCreado }) {
 
         <form onSubmit={handleSubmit} className="gst-form">
           <div className="gst-field">
-            <label htmlFor="tipo_gasto">Tipo de gasto</label>
+            <label>Tipo de gasto</label>
             <div className="gst-tipo-selector">
               {TIPOS_GASTO.map((tipo) => (
                 <button
@@ -167,10 +192,12 @@ function ModalNuevoGasto({ idLote, onCerrar, onCreado }) {
                   className={`gst-tipo-chip ${
                     form.tipo_gasto === tipo ? "is-selected" : ""
                   }`}
-                  onClick={() => setForm((prev) => ({ ...prev, tipo_gasto: tipo }))}
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, tipo_gasto: tipo }))
+                  }
                   disabled={enviando}
                 >
-                  {tipo}
+                  {formatearTipo(tipo)}
                 </button>
               ))}
             </div>
@@ -250,6 +277,7 @@ function ModalNuevoGasto({ idLote, onCerrar, onCreado }) {
 export default function Gastos({ idLote }) {
   const [gastos, setGastos] = useState([]);
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -281,23 +309,54 @@ export default function Gastos({ idLote }) {
     cargarGastos();
   }, [cargarGastos]);
 
-  const gastosFiltrados =
-    filtroTipo === "TODOS"
-      ? gastos
-      : gastos.filter(
-          (g) => String(g.tipo_gasto || "").toUpperCase() === filtroTipo
-        );
+  const totalGeneral = useMemo(
+    () => gastos.reduce((acc, item) => acc + Number(item.monto_total ?? 0), 0),
+    [gastos]
+  );
 
-  const totalGastos = gastosFiltrados.reduce(
-    (acc, item) => acc + Number(item.monto_total ?? 0),
-    0
+  const desgloseTipos = useMemo(() => {
+    const mapa = new Map();
+    for (const g of gastos) {
+      const clave = String(g.tipo_gasto || "OTRO").toUpperCase();
+      mapa.set(clave, (mapa.get(clave) || 0) + Number(g.monto_total ?? 0));
+    }
+    return Array.from(mapa.entries()).map(([tipo, monto]) => ({
+      tipo,
+      slug: slugTipo(tipo),
+      monto,
+      pct: totalGeneral > 0 ? (monto / totalGeneral) * 100 : 0,
+    }));
+  }, [gastos, totalGeneral]);
+
+  const gastosFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return gastos.filter((g) => {
+      const tipoMatch =
+        filtroTipo === "TODOS" ||
+        String(g.tipo_gasto || "").toUpperCase() === filtroTipo;
+      if (!tipoMatch) return false;
+      if (!q) return true;
+      const concepto = String(g.concepto || "").toLowerCase();
+      const tipo = String(g.tipo_gasto || "").toLowerCase();
+      return concepto.includes(q) || tipo.includes(q);
+    });
+  }, [gastos, filtroTipo, busqueda]);
+
+  const totalMostrado = useMemo(
+    () =>
+      gastosFiltrados.reduce(
+        (acc, item) => acc + Number(item.monto_total ?? 0),
+        0
+      ),
+    [gastosFiltrados]
   );
 
   return (
     <section className="gst-shell">
-      {/* Cabecera + resumen + CTA nuevo gasto */}
+      {/* Cabecera principal */}
       <div className="gst-top">
         <div>
+          <span className="gst-eyebrow">Finanzas del Lote</span>
           <h3 className="gst-titulo">Gastos del lote #{idLote}</h3>
           <p className="gst-subtitulo">
             Control de egresos por alimento, transporte y medicina
@@ -310,8 +369,12 @@ export default function Gastos({ idLote }) {
             <strong>{gastosFiltrados.length}</strong>
           </div>
           <div className="gst-metrica is-destacada">
-            <span>Total</span>
-            <strong>{formatoMoneda(totalGastos)}</strong>
+            <span>
+              {filtroTipo === "TODOS" && !busqueda.trim()
+                ? "Total acumulado"
+                : "Subtotal filtrado"}
+            </span>
+            <strong>{formatoMoneda(totalMostrado)}</strong>
           </div>
           <button
             type="button"
@@ -324,18 +387,65 @@ export default function Gastos({ idLote }) {
         </div>
       </div>
 
-      {/* Filtros rápidos por tipo */}
-      <div className="gst-filtros" role="group" aria-label="Filtrar por tipo de gasto">
-        {["TODOS", ...TIPOS_GASTO].map((tipo) => (
-          <button
-            key={tipo}
-            type="button"
-            className={`gst-filtro-btn ${filtroTipo === tipo ? "is-active" : ""}`}
-            onClick={() => setFiltroTipo(tipo)}
-          >
-            {tipo === "TODOS" ? "Todos" : tipo}
-          </button>
-        ))}
+      {/* Distribución por categoría */}
+      {!cargando && !error && gastos.length > 0 && (
+        <div className="gst-distribucion" aria-label="Distribución de gastos">
+          <div className="gst-dist-head">
+            <span>Composición del gasto</span>
+            <strong>{formatoMoneda(totalGeneral)} total</strong>
+          </div>
+          <div className="gst-dist-bar">
+            {desgloseTipos.map((item) => (
+              <div
+                key={item.tipo}
+                className={`gst-dist-seg gst-seg--${item.slug}`}
+                style={{ width: `${Math.max(item.pct, 4)}%` }}
+                title={`${formatearTipo(item.tipo)}: ${formatoMoneda(
+                  item.monto
+                )} (${item.pct.toFixed(1)}%)`}
+              />
+            ))}
+          </div>
+          <div className="gst-dist-leyenda">
+            {desgloseTipos.map((item) => (
+              <span key={item.tipo} className="gst-leyenda-item">
+                <i className={`gst-dot gst-dot--${item.slug}`} />
+                {formatearTipo(item.tipo)} · <strong>{item.pct.toFixed(0)}%</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Barra de filtros + búsqueda */}
+      <div className="gst-toolbar">
+        <div
+          className="gst-filtros"
+          role="group"
+          aria-label="Filtrar por tipo de gasto"
+        >
+          {["TODOS", ...TIPOS_GASTO].map((tipo) => (
+            <button
+              key={tipo}
+              type="button"
+              className={`gst-filtro-btn ${
+                filtroTipo === tipo ? "is-active" : ""
+              }`}
+              onClick={() => setFiltroTipo(tipo)}
+            >
+              {tipo === "TODOS" ? "Todos" : formatearTipo(tipo)}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="search"
+          className="gst-search"
+          placeholder="Buscar concepto..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          aria-label="Buscar gasto por concepto"
+        />
       </div>
 
       {cargando && (
@@ -349,7 +459,11 @@ export default function Gastos({ idLote }) {
       {!cargando && error && (
         <div className="gst-vacio is-error">
           <p>{error}</p>
-          <button type="button" className="gst-btn-secundario" onClick={cargarGastos}>
+          <button
+            type="button"
+            className="gst-btn-secundario"
+            onClick={cargarGastos}
+          >
             Reintentar
           </button>
         </div>
@@ -358,17 +472,30 @@ export default function Gastos({ idLote }) {
       {!cargando && !error && gastosFiltrados.length === 0 && (
         <div className="gst-vacio">
           <p>
-            {filtroTipo === "TODOS"
+            {gastos.length === 0
               ? "Aún no hay gastos registrados para este lote."
-              : `No hay gastos de tipo ${filtroTipo} para este lote.`}
+              : "No hay gastos que coincidan con el filtro o búsqueda."}
           </p>
-          <button
-            type="button"
-            className="gst-btn-primario"
-            onClick={() => setModalAbierto(true)}
-          >
-            + Registrar primer gasto
-          </button>
+          {gastos.length === 0 ? (
+            <button
+              type="button"
+              className="gst-btn-primario"
+              onClick={() => setModalAbierto(true)}
+            >
+              + Registrar primer gasto
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="gst-btn-secundario"
+              onClick={() => {
+                setFiltroTipo("TODOS");
+                setBusqueda("");
+              }}
+            >
+              Limpiar filtros
+            </button>
+          )}
         </div>
       )}
 
@@ -378,6 +505,7 @@ export default function Gastos({ idLote }) {
             <CardGasto
               key={gasto.id_gasto ?? `${gasto.tipo_gasto}-${idx}`}
               gasto={gasto}
+              totalGeneral={totalGeneral}
             />
           ))}
         </div>

@@ -6,6 +6,15 @@ import Gastos from "../Gastos/Gastos";
 import Pesos from "../Pesos/Pesos";
 import Registros from "../Registros/Registros";
 
+function obtenerNombreGalpon(galpon, fallback = "Galpón sin asignar") {
+  if (!galpon) return fallback;
+  if (typeof galpon === "string") return galpon;
+  if (typeof galpon === "object") {
+    return galpon.id_galpon != null ? `Galpón #${galpon.id_galpon}` : fallback;
+  }
+  return String(galpon);
+}
+
 function formatearFecha(fechaStr) {
   if (!fechaStr) return "—";
   const d = new Date(fechaStr);
@@ -39,81 +48,107 @@ function DetalleGeneral({ lote }) {
   const actual = Number(lote.cantidad_actual ?? 0);
   const muertes =
     lote.muertes != null ? Number(lote.muertes) : Math.max(0, inicial - actual);
+
   const pctMuerte = inicial > 0 ? (muertes / inicial) * 100 : 0;
+  const supervivencia = inicial > 0 ? Math.max(0, 100 - pctMuerte) : 0;
   const dias = Number(lote.dias_produccion ?? 0);
   const codigoLote =
     lote.lote_id != null ? String(lote.lote_id).padStart(3, "0") : "—";
 
+  const costoTotal = Number(lote.costo_produccion ?? 0);
+  const pesoActual = lote.peso_actual != null ? Number(lote.peso_actual) : null;
+  const biomasaTotalKg = pesoActual != null && actual > 0 ? pesoActual * actual : 0;
+  const costoPorAve = actual > 0 && costoTotal > 0 ? costoTotal / actual : null;
+  const costoPorKg = biomasaTotalKg > 0 && costoTotal > 0 ? costoTotal / biomasaTotalKg : null;
+
   const nivelRiesgo =
     pctMuerte > 5 ? "riesgo-alto" : pctMuerte > 2 ? "riesgo-medio" : "riesgo-ok";
 
+  const textoRiesgo =
+    pctMuerte > 5
+      ? "Mortalidad crítica"
+      : pctMuerte > 2
+      ? "Mortalidad en alerta"
+      : "Mortalidad controlada";
+
   return (
     <section className="gen-sheet">
-      {/* Encabezado tipo ficha operativa */}
+      {/* Encabezado operativo */}
       <div className="gen-hero">
         <div className="gen-hero-main">
           <div className="gen-eyebrow">
             <span className="gen-codigo">LOTE #{codigoLote}</span>
             <span className={`gen-estado ${activo ? "is-activo" : "is-inactivo"}`}>
-              {activo ? "Activo" : "Inactivo"}
+              {activo ? "En producción" : "Finalizado"}
             </span>
           </div>
-          <h2 className="gen-titulo">{lote.galpon || "Galpón sin asignar"}</h2>
+          <h2 className="gen-titulo">{obtenerNombreGalpon(lote.galpon)}</h2>
           <p className="gen-sub">
-            Ingreso: <strong>{formatearFecha(lote.fecha_ingreso)}</strong> · Ciclo actual:{" "}
-            <strong>{dias} días</strong>
+            Ingreso: <strong>{formatearFecha(lote.fecha_ingreso)}</strong> · Edad del lote:{" "}
+            <strong>
+              {dias} {dias === 1 ? "día" : "días"}
+            </strong>
           </p>
         </div>
 
-        <div className="gen-hero-kpi">
-          <span className="gen-hero-kpi-label">Aves disponibles</span>
-          <strong className="gen-hero-kpi-num">{formatoNumero(actual)}</strong>
-          <span className="gen-hero-kpi-sub">de {formatoNumero(inicial)} iniciales</span>
+        <div className="gen-hero-kpis">
+          <div className="gen-hero-kpi">
+            <span className="gen-hero-kpi-label">Aves actuales</span>
+            <strong className="gen-hero-kpi-num">{formatoNumero(actual)}</strong>
+            <span className="gen-hero-kpi-sub">de {formatoNumero(inicial)} iniciales</span>
+          </div>
+
+          <div className="gen-hero-kpi gen-hero-kpi--accent">
+            <span className="gen-hero-kpi-label">Supervivencia</span>
+            <strong className="gen-hero-kpi-num">{supervivencia.toFixed(1)}%</strong>
+            <span className="gen-hero-kpi-sub">{formatoNumero(muertes)} bajas</span>
+          </div>
         </div>
       </div>
 
       {/* Bloque 1: Población y mortalidad */}
       <div className="gen-bloque">
         <div className="gen-bloque-head">
-          <h3>Población y mortalidad</h3>
+          <div>
+            <h3>Población y mortalidad</h3>
+            <p className="gen-bloque-desc">Control sanitario de bajas frente a población inicial</p>
+          </div>
           <span className={`gen-pill-riesgo ${nivelRiesgo}`}>
-            Mortalidad {pctMuerte.toFixed(2)}%
+            {textoRiesgo} · {pctMuerte.toFixed(2)}%
           </span>
         </div>
 
         <div className="gen-metricas-4">
           <article className="gen-card">
-            <span className="gen-label">Cantidad inicial</span>
+            <span className="gen-label">Población inicial</span>
             <strong className="gen-valor">{formatoNumero(inicial)}</strong>
-            <span className="gen-meta">pollitos</span>
+            <span className="gen-meta">pollitos ingresados</span>
           </article>
 
           <article className="gen-card">
-            <span className="gen-label">Cantidad actual</span>
+            <span className="gen-label">Población actual</span>
             <strong className="gen-valor gen-verde">{formatoNumero(actual)}</strong>
-            <span className="gen-meta">aves vivas</span>
+            <span className="gen-meta">aves registradas</span>
           </article>
 
           <article className="gen-card">
             <span className="gen-label">Bajas acumuladas</span>
             <strong className="gen-valor gen-rojo">{formatoNumero(muertes)}</strong>
-            <span className="gen-meta">aves</span>
+            <span className="gen-meta">mortalidad total</span>
           </article>
 
           <article className="gen-card gen-card-barra">
             <div className="gen-barra-top">
-              <span className="gen-label">% Mortalidad</span>
-              <strong className={`gen-pct ${nivelRiesgo}`}>
-                {pctMuerte.toFixed(2)}%
-              </strong>
+              <span className="gen-label">Tasa de mortalidad</span>
+              <strong className={`gen-pct ${nivelRiesgo}`}>{pctMuerte.toFixed(2)}%</strong>
             </div>
             <div className="gen-barra-track">
               <div
                 className={`gen-barra-fill ${nivelRiesgo}`}
-                style={{ width: `${Math.min(pctMuerte * 6, 100)}%` }}
+                style={{ width: `${Math.min(pctMuerte * 10, 100)}%` }}
               />
             </div>
-            <span className="gen-meta">Umbral alerta: &gt; 2% · Crítico: &gt; 5%</span>
+            <span className="gen-meta">Normal ≤ 2% · Alerta &gt; 2% · Crítico &gt; 5%</span>
           </article>
         </div>
       </div>
@@ -121,14 +156,17 @@ function DetalleGeneral({ lote }) {
       {/* Bloque 2: Economía y desarrollo de peso */}
       <div className="gen-bloque">
         <div className="gen-bloque-head">
-          <h3>Costos y desarrollo de peso</h3>
+          <div>
+            <h3>Costos y desarrollo de peso</h3>
+            <p className="gen-bloque-desc">Inversión acumulada y rendimiento unitario estimado</p>
+          </div>
         </div>
 
         <div className="gen-metricas-4">
           <article className="gen-card">
             <span className="gen-label">Precio pollito base</span>
             <strong className="gen-valor">{formatoMoneda(lote.precio_pollito_base)}</strong>
-            <span className="gen-meta">por unidad</span>
+            <span className="gen-meta">costo unitario inicial</span>
           </article>
 
           <article className="gen-card">
@@ -136,19 +174,30 @@ function DetalleGeneral({ lote }) {
             <strong className="gen-valor gen-primario">
               {formatoMoneda(lote.costo_produccion)}
             </strong>
-            <span className="gen-meta">acumulado del lote</span>
+            <span className="gen-meta">
+              {costoPorAve != null ? `${formatoMoneda(costoPorAve)} / ave` : "acumulado"}
+            </span>
           </article>
 
           <article className="gen-card">
-            <span className="gen-label">Peso inicial</span>
-            <strong className="gen-valor">{formatoNumero(lote.peso_inicial, 3)}</strong>
-            <span className="gen-meta">kg promedio</span>
+            <span className="gen-label">Peso inicial / actual</span>
+            <strong className="gen-valor">
+              {lote.peso_actual != null ? `${formatoNumero(lote.peso_actual, 3)} kg` : "—"}
+            </strong>
+            <span className="gen-meta">
+              Inicial:{" "}
+              {lote.peso_inicial != null ? `${formatoNumero(lote.peso_inicial, 3)} kg` : "Sin dato"}
+            </span>
           </article>
 
           <article className="gen-card">
-            <span className="gen-label">Peso actual</span>
-            <strong className="gen-valor">{formatoNumero(lote.peso_actual, 2)}</strong>
-            <span className="gen-meta">kg promedio</span>
+            <span className="gen-label">Biomasa y costo / kg</span>
+            <strong className="gen-valor">
+              {biomasaTotalKg > 0 ? `${formatoNumero(biomasaTotalKg, 1)} kg` : "—"}
+            </strong>
+            <span className="gen-meta">
+              {costoPorKg != null ? `${formatoMoneda(costoPorKg)} / kg vivo` : "Sin peso registrado"}
+            </span>
           </article>
         </div>
       </div>
@@ -156,7 +205,9 @@ function DetalleGeneral({ lote }) {
       {/* Bloque 3: Ficha técnica */}
       <div className="gen-bloque">
         <div className="gen-bloque-head">
-          <h3>Ficha del lote</h3>
+          <div>
+            <h3>Ficha técnica del lote</h3>
+          </div>
         </div>
         <dl className="gen-ficha">
           <div className="gen-ficha-item">
@@ -164,9 +215,24 @@ function DetalleGeneral({ lote }) {
             <dd>#{codigoLote}</dd>
           </div>
           <div className="gen-ficha-item">
-            <dt>Galpón</dt>
-            <dd>{lote.galpon || "—"}</dd>
+            <dt>Galpón asignado</dt>
+            <dd>{obtenerNombreGalpon(lote.galpon, "—")}</dd>
           </div>
+          {lote.galpon && typeof lote.galpon === "object" && (
+            <>
+              <div className="gen-ficha-item">
+                <dt>Ventilación</dt>
+                <dd>{lote.galpon.tipo_ventilacion || "—"}</dd>
+              </div>
+              <div className="gen-ficha-item">
+                <dt>Capacidad / Área</dt>
+                <dd>
+                  {formatoNumero(lote.galpon.capacidad)} aves ·{" "}
+                  {formatoNumero(lote.galpon.area, 2)} m²
+                </dd>
+              </div>
+            </>
+          )}
           <div className="gen-ficha-item">
             <dt>Fecha de ingreso</dt>
             <dd>{formatearFecha(lote.fecha_ingreso)}</dd>
@@ -248,7 +314,7 @@ export default function General({ idLote, onVolver }) {
     <main className="gen-shell">
       <NavLote
         idLote={idLote}
-        nombreGalpon={infoLote?.galpon}
+        nombreGalpon={obtenerNombreGalpon(infoLote?.galpon, "")}
         tabActiva={tabActiva}
         onCambiarTab={setTabActiva}
         onVolver={onVolver}
