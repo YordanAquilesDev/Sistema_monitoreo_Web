@@ -1,0 +1,83 @@
+/* ==========================================
+   PROGRESS COMPONENT
+   ========================================== */
+.ds-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+
+.ds-progress__track {
+  --progress-width: 0%;
+  width: 100%;
+  background: var(--ds-color-neutral-200);
+  border-radius: var(--ds-radius-full);
+  overflow: hidden;
+  position: relative;
+}
+
+.ds-progress--sm .ds-progress__track {
+  height: 6px;
+}
+
+.ds-progress--md .ds-progress__track {
+  height: 8px;
+}
+
+.ds-progress--lg .ds-progress__track {
+  height: 12px;
+}
+
+.ds-progress__fill {
+  height: 100%;
+  width: 0;
+  background: var(--ds-color-primary-600);
+  border-radius: var(--ds-radius-full);
+  transition: width var(--ds-transition-slow) cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.ds-progress--animated .ds-progress__fill {
+  animation: ds-progress-slide var(--ds-transition-slow) ease both;
+}
+
+@keyframes ds-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.ds-progress--success .ds-progress__fill { background: var(--ds-color-success); }
+.ds-progress--warning .ds-progress__fill { background: var(--ds-color-warning); }
+.ds-progress--danger  .ds-progress__fill { background: var(--ds-color-danger); }
+
+/* Stripes for visual interest */
+.ds-progress--animated .ds-progress__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.1) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.1) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 16px 16px;
+  animation: ds-stripes 1s linear infinite;
+}
+
+@keyframes ds-stripes {
+  from { background-position: 0 0; }
+  to { background-position: 22px 0; }
+}
+
+.ds-progress__label {
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-font-medium);
+  color: var(--ds-text-secondary);
+  font-variant-numeric: tabular-nums;
+}

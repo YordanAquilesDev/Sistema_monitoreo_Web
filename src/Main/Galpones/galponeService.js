@@ -12,6 +12,20 @@ function extraerData(respuesta) {
   return respuesta;
 }
 
+function construirPayload(form) {
+  return {
+    capacidad: Number(form.capacidad),
+    area: Number(form.area),
+    tipo_ventilacion: form.tipo_ventilacion,
+    estado: Boolean(form.estado),
+  };
+}
+
+/** Devuelve el identificador del galpón sin importar el nombre del campo. */
+export function idGalponDe(galpon) {
+  return galpon?.id_galpon ?? galpon?.id ?? null;
+}
+
 export async function listarGalpones() {
   const respuesta = await apiServer(RUTA);
   const data = extraerData(respuesta);
@@ -22,17 +36,41 @@ export async function listarGalpones() {
   return [];
 }
 
-export async function registrarGalpon(form) {
-  const payload = {
-    capacidad: Number(form.capacidad),
-    area: Number(form.area),
-    tipo_ventilacion: form.tipo_ventilacion,
-    estado: Boolean(form.estado),
-  };
+export async function obtenerGalpon(idGalpon) {
+  const respuesta = await apiServer(`${RUTA}/${idGalpon}`);
+  return extraerData(respuesta);
+}
 
+export async function registrarGalpon(form) {
   const respuesta = await apiServer(RUTA, {
     method: "POST",
-    body: payload,
+    body: construirPayload(form),
+  });
+
+  return extraerData(respuesta);
+}
+
+export async function actualizarGalpon(idGalpon, form) {
+  const respuesta = await apiServer(`${RUTA}/${idGalpon}`, {
+    method: "PUT",
+    body: construirPayload(form),
+  });
+
+  return extraerData(respuesta);
+}
+
+export async function actualizarEstadoGalpon(idGalpon, estado) {
+  const activo = Boolean(estado);
+  const respuesta = await apiServer(`${RUTA}/${idGalpon}/estado?estado=${activo}`, {
+    method: "PATCH",
+  });
+
+  return extraerData(respuesta);
+}
+
+export async function eliminarGalpon(idGalpon) {
+  const respuesta = await apiServer(`${RUTA}/${idGalpon}`, {
+    method: "DELETE",
   });
 
   return extraerData(respuesta);

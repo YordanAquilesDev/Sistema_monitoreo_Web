@@ -1,11 +1,16 @@
+/* ==========================================
+   NAV LOTE · barra sticky con tabs
+   ========================================== */
 .nav-lote-shell {
   position: sticky;
   top: 0;
   z-index: 40;
   width: 100%;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .nav-lote-inner {
@@ -20,27 +25,35 @@
   box-sizing: border-box;
 }
 
+/* Contexto (volver + badge) */
 .nav-lote-contexto {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+  min-width: 0;
 }
 
+/* Botón volver */
 .nav-lote-volver {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 12px 0 8px;
   border-radius: 9px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   background: #ffffff;
   color: #334155;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+  font-family: inherit;
 }
 
 .nav-lote-volver:hover {
@@ -49,6 +62,28 @@
   color: #0f172a;
 }
 
+.nav-lote-volver:hover .nav-lote-volver__icon {
+  transform: translateX(-2px);
+}
+
+.nav-lote-volver__icon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease;
+}
+
+.nav-lote-volver__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.nav-lote-volver:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+/* Badge de lote */
 .nav-lote-badge {
   display: inline-flex;
   align-items: center;
@@ -57,41 +92,81 @@
   padding: 0 12px;
   border-radius: 9px;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
+  min-width: 0;
 }
 
-.nav-lote-id {
+.nav-lote-badge__id,
+.nav-lote-badge__galpon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
+  min-width: 0;
+}
+
+.nav-lote-badge__id {
   color: #15803d;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
-.nav-lote-galpon {
-  font-size: 0.82rem;
-  font-weight: 600;
+.nav-lote-badge__galpon {
   color: #475569;
   padding-left: 8px;
   border-left: 1px solid #cbd5e1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.nav-lote-badge__icon {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.nav-lote-badge__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Tabs */
 .nav-lote-track {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   padding: 4px;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 11px;
   overflow-x: auto;
   scrollbar-width: none;
+  max-width: 100%;
+  position: relative;
 }
 
 .nav-lote-track::-webkit-scrollbar {
   display: none;
 }
 
+/* Gradiente lateral derecho para indicar scroll */
+.nav-lote-track::after {
+  content: "";
+  position: sticky;
+  right: 0;
+  width: 24px;
+  flex-shrink: 0;
+  margin-left: -24px;
+  background: linear-gradient(to right, transparent, #f1f5f9);
+  pointer-events: none;
+}
+
 .nav-lote-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -105,34 +180,76 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+  font-family: inherit;
+  flex-shrink: 0;
 }
 
-.nav-lote-tab:hover {
+.nav-lote-tab:hover:not(.is-active) {
   color: #0f172a;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .nav-lote-tab.is-active {
   background: #ffffff;
   color: #15803d;
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(22, 163, 74, 0.15);
 }
 
+.nav-lote-tab:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+/* Punto advertencia con pulse */
 .nav-lote-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #f59e0b;
+  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+  animation: navLotePulse 2s ease-out infinite;
+  flex-shrink: 0;
 }
 
+.nav-lote-tab.is-active.is-warning {
+  color: #b45309;
+}
+
+/* Error */
 .nav-lote-error {
   font-size: 0.88rem;
   font-weight: 600;
   color: #dc2626;
 }
 
+/* ==========================================
+   ANIMACIONES
+   ========================================== */
+@keyframes navLotePulse {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-lote-shell *,
+  .nav-lote-shell *::before,
+  .nav-lote-shell *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE
+   ========================================== */
 @media (max-width: 960px) {
   .nav-lote-inner {
     flex-direction: column;
@@ -142,5 +259,23 @@
 
   .nav-lote-contexto {
     justify-content: space-between;
+  }
+
+  .nav-lote-track {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .nav-lote-badge__galpon {
+    display: none;
+  }
+
+  .nav-lote-volver span:last-child {
+    display: none;
+  }
+
+  .nav-lote-volver {
+    padding: 0 10px;
   }
 }

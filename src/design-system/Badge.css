@@ -1,0 +1,71 @@
+/* ==========================================
+   BADGE COMPONENT
+   ========================================== */
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-font-semibold);
+  padding: 3px 10px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-color-neutral-100);
+  color: var(--ds-text-primary);
+  white-space: nowrap;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ds-badge--default {
+  background: var(--ds-color-neutral-100);
+  color: var(--ds-text-secondary);
+}
+
+.ds-badge--primary {
+  background: var(--ds-color-primary-100);
+  color: var(--ds-color-primary-700);
+}
+
+.ds-badge--success {
+  background: var(--ds-color-success-light);
+  color: var(--ds-color-success-dark);
+}
+
+.ds-badge--warning {
+  background: var(--ds-color-warning-light);
+  color: var(--ds-color-warning-dark);
+}
+
+.ds-badge--danger {
+  background: var(--ds-color-danger-light);
+  color: var(--ds-color-danger-dark);
+}
+
+.ds-badge--info {
+  background: var(--ds-color-info-light);
+  color: var(--ds-color-info-dark);
+}
+
+.ds-badge--ghost {
+  background: transparent;
+  color: var(--ds-text-secondary);
+}
+
+.ds-badge--sm {
+  font-size: var(--ds-text-xs);
+  padding: 2px 8px;
+}
+
+.ds-badge--lg {
+  font-size: var(--ds-text-sm);
+  padding: 5px 14px;
+}
+
+.ds-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}

@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiServer } from "../../utils/apiServer";
+import { idGalponDe, listarGalpones } from "../Galpones/galponeService";
 import CardLote from "./CardLote";
 import General from "./General/General";
+import {
+  actualizarLote,
+  idLoteDe,
+  listarLotes,
+  registrarLote,
+} from "./loteService";
 import "./Lotes.css";
 
 const obtenerHoyISO = () => new Date().toISOString().split("T")[0];
@@ -14,12 +20,24 @@ const FORM_INICIAL = {
   peso_inicial: "",
 };
 
-function extraerLista(respuesta) {
-  const payload = respuesta?.data ?? respuesta;
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.array)) return payload.array;
-  if (Array.isArray(payload?.data)) return payload.data;
-  return [];
+const FILTROS = [
+  { id: "TODOS", label: "Todos" },
+  { id: "ACTIVOS", label: "Activos" },
+  { id: "INACTIVOS", label: "Inactivos" },
+];
+
+function fechaInputDesde(valor) {
+  if (!valor) return "";
+  if (typeof valor === "string") return valor.slice(0, 10);
+  if (Array.isArray(valor)) {
+    const [anio, mes, dia] = valor;
+    if (!anio || !mes || !dia) return "";
+    return `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  }
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "";
+  const offset = d.getTimezoneOffset();
+  return new Date(d.getTime() - offset * 60000).toISOString().split("T")[0];
 }
 
 function obtenerClaveGalpon(galpon, idx) {
@@ -30,7 +48,9 @@ function obtenerEtiquetaGalpon(galpon, idx) {
   const id = galpon?.id_galpon ?? galpon?.id ?? idx + 1;
   const base = galpon?.nombre?.trim() || `Galpón #${id}`;
   const detalles = [
-    galpon?.capacidad != null ? `Cap. ${Number(galpon.capacidad).toLocaleString("es-PE")}` : null,
+    galpon?.capacidad != null
+      ? `Cap. ${Number(galpon.capacidad).toLocaleString("es-PE")}`
+      : null,
     galpon?.tipo_ventilacion ? galpon.tipo_ventilacion : null,
     galpon?.estado === false ? "Inactivo" : null,
   ].filter(Boolean);
@@ -38,32 +58,122 @@ function obtenerEtiquetaGalpon(galpon, idx) {
   return detalles.length > 0 ? `${base} (${detalles.join(" · ")})` : base;
 }
 
-function construirPayloadLote(form, galponSeleccionado) {
+function normalizarGalpon(galpon) {
+  if (!galpon) return null;
+  return {
+    id_galpon: idGalponDe(galpon),
+    capacidad: Number(galpon.capacidad) || 0,
+    area: Number(galpon.area) || 0,
+    tipo_ventilacion: galpon.tipo_ventilacion ?? "NATURAL",
+    estado: galpon.estado ?? true,
+  };
+}
+
+function construirPayloadLote(form, galponSeleccionado, loteBase = null) {
   const cantidadInicial = Math.max(0, parseInt(form.cantidad_inicial, 10) || 0);
   const pesoInicial = Math.max(0, parseFloat(form.peso_inicial) || 0);
   const precioPollito = Math.max(0, parseFloat(form.precio_pollito_base) || 0);
-
-  const galponObjeto = galponSeleccionado
-    ? {
-        id_galpon: galponSeleccionado.id_galpon ?? galponSeleccionado.id ?? null,
-        capacidad: Number(galponSeleccionado.capacidad) || 0,
-        area: Number(galponSeleccionado.area) || 0,
-        tipo_ventilacion: galponSeleccionado.tipo_ventilacion ?? "NATURAL",
-        estado: galponSeleccionado.estado ?? true,
-      }
-    : null;
+  const esEdicion = Boolean(loteBase);
 
   return {
-    galpon: galponObjeto,
+    galpon: normalizarGalpon(galponSeleccionado),
     fecha_ingreso: form.fecha_ingreso || obtenerHoyISO(),
     cantidad_inicial: cantidadInicial,
-    cantidad_actual: cantidadInicial,
+    cantidad_actual: esEdicion
+      ? Number(loteBase.cantidad_actual ?? cantidadInicial)
+      : cantidadInicial,
     precio_pollito_base: precioPollito,
     peso_inicial: pesoInicial,
-    peso_actual: pesoInicial,
-    estado: true,
+    peso_actual: esEdicion
+      ? Number(loteBase.peso_actual ?? pesoInicial)
+      : pesoInicial,
+    muertes: esEdicion ? Number(loteBase.muertes ?? 0) : 0,
+    estado: esEdicion ? Boolean(loteBase.estado) : true,
   };
 }
+
+function payloadEstadoLote(lote, estado) {
+  return {
+    galpon: normalizarGalpon(lote?.galpon),
+    fecha_ingreso: fechaInputDesde(lote?.fecha_ingreso),
+    cantidad_inicial: Number(lote?.cantidad_inicial ?? 0),
+    cantidad_actual: Number(lote?.cantidad_actual ?? lote?.cantidad_inicial ?? 0),
+    precio_pollito_base: Number(lote?.precio_pollito_base ?? 0),
+    peso_inicial: Number(lote?.peso_inicial ?? 0),
+    peso_actual: Number(lote?.peso_actual ?? lote?.peso_inicial ?? 0),
+    muertes: Number(lote?.muertes ?? 0),
+    estado,
+  };
+}
+
+/* ------------------------------------------
+   Iconos
+   ------------------------------------------ */
+const IconPlus = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+const IconClose = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+const IconCheck = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 12l5 5L20 7" />
+  </svg>
+);
+
+const IconAlert = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 3 2 21h20L12 3z" />
+    <path d="M12 10v5" />
+    <circle cx="12" cy="18" r="0.6" fill="currentColor" />
+  </svg>
+);
+
+const IconRefresh = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" />
+    <path d="M3 21v-5h5" />
+    <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" />
+    <path d="M21 3v5h-5" />
+  </svg>
+);
+
+const IconLots = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 6.5 9 3l6 3.5L21 3v14.5L15 21l-6-3.5L3 21z" />
+    <path d="M9 3v14.5" />
+    <path d="M15 6.5V21" />
+  </svg>
+);
+
+const IconBirds = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M16 7a4 4 0 1 0-8 0" />
+    <path d="M3 21v-2a6 6 0 0 1 12 0v2" />
+    <path d="M17 11a3 3 0 1 1 4 2.8" />
+    <path d="M21 21v-1.5a4.5 4.5 0 0 0-3-4.2" />
+  </svg>
+);
+
+const IconPulse = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 12h4l3-8 4 16 3-8h4" />
+  </svg>
+);
+
+const IconEmptyLots = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 6.5 9 3l6 3.5L21 3v14.5L15 21l-6-3.5L3 21z" />
+    <path d="M9 3v14.5" />
+    <path d="M15 6.5V21" />
+  </svg>
+);
 
 export default function Lotes() {
   const [listaLotes, setListaLotes] = useState([]);
@@ -77,6 +187,9 @@ export default function Lotes() {
   const [guardando, setGuardando] = useState(false);
   const [form, setForm] = useState(FORM_INICIAL);
   const [loteSeleccionado, setLoteSeleccionado] = useState(null);
+  const [modoFormulario, setModoFormulario] = useState("crear");
+  const [loteEditando, setLoteEditando] = useState(null);
+  const [idEstadoEnProceso, setIdEstadoEnProceso] = useState(null);
 
   const [toast, setToast] = useState({
     visible: false,
@@ -110,12 +223,9 @@ export default function Lotes() {
     setCargando(true);
     setError(null);
     try {
-      const respuesta = await apiServer("lotes");
+      const lista = await listarLotes();
       if (!mountedRef.current) return;
-      if (respuesta && respuesta.success === false) {
-        throw new Error(respuesta.message || "No se pudieron obtener los lotes.");
-      }
-      setListaLotes(extraerLista(respuesta));
+      setListaLotes(Array.isArray(lista) ? lista : []);
     } catch (err) {
       if (!mountedRef.current) return;
       setError(err?.message || "No se pudieron obtener los lotes.");
@@ -132,18 +242,17 @@ export default function Lotes() {
     if (guardando) return;
     setModalAbierto(false);
     setForm({ ...FORM_INICIAL, fecha_ingreso: obtenerHoyISO() });
+    setLoteEditando(null);
+    setModoFormulario("crear");
     document.body.style.overflow = "";
   }, [guardando]);
 
   const cargarGalpones = useCallback(async () => {
     setCargandoGalpones(true);
     try {
-      const resGalpones = await apiServer("galpones");
+      const todos = await listarGalpones();
       if (!mountedRef.current) return;
-      if (resGalpones && resGalpones.success === false) {
-        throw new Error(resGalpones.message || "No se pudieron cargar los galpones.");
-      }
-      setGalpones(extraerLista(resGalpones));
+      setGalpones(Array.isArray(todos) ? todos : []);
     } catch (err) {
       if (!mountedRef.current) return;
       mostrarToast(err?.message || "No se pudieron cargar los galpones", true);
@@ -153,14 +262,47 @@ export default function Lotes() {
   }, [mostrarToast]);
 
   const abrirModal = async () => {
+    setModoFormulario("crear");
+    setLoteEditando(null);
     setForm({ ...FORM_INICIAL, fecha_ingreso: obtenerHoyISO() });
     setModalAbierto(true);
     document.body.style.overflow = "hidden";
 
-    if (galpones.length === 0) {
-      await cargarGalpones();
-    }
+    await cargarGalpones();
   };
+
+  const abrirEditar = useCallback(
+    async (lote) => {
+      if (!lote) return;
+      const galpon = lote.galpon;
+      const galponKey =
+        galpon && typeof galpon === "object"
+          ? String(idGalponDe(galpon) ?? "")
+          : galpon
+            ? String(galpon)
+            : "";
+
+      setModoFormulario("editar");
+      setLoteEditando(lote);
+      setForm({
+        galponKey,
+        fecha_ingreso: fechaInputDesde(lote.fecha_ingreso) || obtenerHoyISO(),
+        cantidad_inicial:
+          lote.cantidad_inicial != null ? String(lote.cantidad_inicial) : "",
+        precio_pollito_base:
+          lote.precio_pollito_base != null
+            ? String(lote.precio_pollito_base)
+            : "",
+        peso_inicial:
+          lote.peso_inicial != null ? String(lote.peso_inicial) : "",
+      });
+      setModalAbierto(true);
+      document.body.style.overflow = "hidden";
+
+      await cargarGalpones();
+    },
+    [cargarGalpones]
+  );
 
   useEffect(() => {
     if (!modalAbierto) return;
@@ -176,17 +318,32 @@ export default function Lotes() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const guardarNuevoLote = async (e) => {
+  const manejarSubmit = async (e) => {
     e.preventDefault();
+
+    const esEdicion = modoFormulario === "editar" && Boolean(loteEditando);
+    const idEdicion = loteEditando ? idLoteDe(loteEditando) : null;
+
+    if (esEdicion && idEdicion == null) {
+      mostrarToast("No se pudo identificar el lote a actualizar.", true);
+      return;
+    }
 
     const galponSeleccionado = galpones.find(
       (g, idx) => obtenerClaveGalpon(g, idx) === form.galponKey
     );
 
-    const payload = construirPayloadLote(form, galponSeleccionado);
+    const payload = construirPayloadLote(
+      form,
+      galponSeleccionado,
+      esEdicion ? loteEditando : null
+    );
 
     if (!galponSeleccionado || payload.cantidad_inicial <= 0) {
-      mostrarToast("Selecciona un galpón e ingresa una cantidad inicial mayor a 0", true);
+      mostrarToast(
+        "Selecciona un galpón e ingresa una cantidad inicial mayor a 0",
+        true
+      );
       return;
     }
 
@@ -201,22 +358,26 @@ export default function Lotes() {
 
     setGuardando(true);
     try {
-      const respuesta = await apiServer("lotes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      if (esEdicion) {
+        await actualizarLote(idEdicion, payload);
+      } else {
+        await registrarLote(payload);
+      }
 
       if (!mountedRef.current) return;
-      if (respuesta && respuesta.success === false) {
-        throw new Error(respuesta.message || "No se pudo guardar el lote");
-      }
 
       setModalAbierto(false);
       setForm({ ...FORM_INICIAL, fecha_ingreso: obtenerHoyISO() });
+      setLoteEditando(null);
+      setModoFormulario("crear");
       document.body.style.overflow = "";
-      await cargarLotes();
-      mostrarToast(respuesta?.message || "Lote registrado correctamente");
+
+      await Promise.all([cargarLotes(), cargarGalpones()]);
+      mostrarToast(
+        esEdicion
+          ? "Lote actualizado correctamente"
+          : "Lote registrado correctamente"
+      );
     } catch (err) {
       if (!mountedRef.current) return;
       mostrarToast(err?.message || "No se pudo guardar el lote", true);
@@ -224,6 +385,55 @@ export default function Lotes() {
       if (mountedRef.current) setGuardando(false);
     }
   };
+
+  const alternarEstado = useCallback(
+    async (lote) => {
+      const id = idLoteDe(lote);
+      if (id == null) {
+        mostrarToast("No se pudo identificar el lote.", true);
+        return;
+      }
+      if (idEstadoEnProceso === id) return;
+
+      const nuevoEstado = !Boolean(lote.estado);
+      setIdEstadoEnProceso(id);
+      try {
+        const actualizado = await actualizarLote(
+          id,
+          payloadEstadoLote(lote, nuevoEstado)
+        );
+        if (!mountedRef.current) return;
+
+        setListaLotes((prev) =>
+          prev.map((l) =>
+            idLoteDe(l) === id
+              ? {
+                ...l,
+                ...(actualizado && typeof actualizado === "object"
+                  ? actualizado
+                  : {}),
+                estado: nuevoEstado,
+              }
+              : l
+          )
+        );
+        mostrarToast(
+          nuevoEstado
+            ? "Lote activado correctamente."
+            : "Lote desactivado correctamente."
+        );
+      } catch (err) {
+        if (!mountedRef.current) return;
+        mostrarToast(
+          err?.message || "No se pudo cambiar el estado del lote.",
+          true
+        );
+      } finally {
+        if (mountedRef.current) setIdEstadoEnProceso(null);
+      }
+    },
+    [idEstadoEnProceso, mostrarToast]
+  );
 
   const resumen = useMemo(() => {
     const total = listaLotes.length;
@@ -246,137 +456,229 @@ export default function Lotes() {
     return listaLotes;
   }, [listaLotes, filtroEstado]);
 
+  const esEdicion = modoFormulario === "editar" && Boolean(loteEditando);
+
   if (loteSeleccionado) {
     return (
       <General
-        idLote={loteSeleccionado.lote_id}
+        idLote={idLoteDe(loteSeleccionado)}
         onVolver={() => setLoteSeleccionado(null)}
       />
     );
   }
 
   const textoContador = cargando
-    ? "Cargando lotes..."
+    ? "Sincronizando lotes..."
     : error
-    ? "Error de conexión"
-    : `${resumen.total} ${resumen.total === 1 ? "lote" : "lotes"} · ${resumen.activos} activ${
-        resumen.activos === 1 ? "o" : "os"
+      ? "No se pudo establecer conexión con el servidor"
+      : `${resumen.total} ${resumen.total === 1 ? "lote registrado" : "lotes registrados"} · ${resumen.activos} activ${resumen.activos === 1 ? "o" : "os"
       }`;
+
+  const hayDatos = !cargando && !error && listaLotes.length > 0;
+  const sinCoincidencias = hayDatos && lotesFiltrados.length === 0;
 
   return (
     <main className="main-container">
-      <div className="toolbar">
+      {/* ============================================
+          TOOLBAR
+          ============================================ */}
+      <header className="toolbar">
         <div className="toolbar-info">
-          <span className="page-eyebrow">Producción Avícola</span>
+          <span className="page-eyebrow">
+            <span className="page-eyebrow__dot" />
+            Producción avícola
+          </span>
           <h1 className="page-title">Monitoreo de Lotes</h1>
           <p className="page-subtitle">{textoContador}</p>
         </div>
 
-        <button type="button" className="btn-nuevo" onClick={abrirModal}>
-          <svg
-            className="icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={cargarLotes}
+            disabled={cargando}
           >
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          Nuevo lote
-        </button>
-      </div>
+            <span className={`btn__icon ${cargando ? "is-spinning" : ""}`}>
+              <IconRefresh />
+            </span>
+            Actualizar
+          </button>
+          <button type="button" className="btn btn--primary" onClick={abrirModal}>
+            <span className="btn__icon">
+              <IconPlus />
+            </span>
+            Nuevo lote
+          </button>
+        </div>
+      </header>
 
-      {!cargando && !error && listaLotes.length > 0 && (
+      {/* ============================================
+          KPIs + FILTROS
+          ============================================ */}
+      {hayDatos && (
         <>
           <section className="kpi-row" aria-label="Resumen de lotes">
             <article className="kpi-box">
-              <span className="kpi-label">Lotes activos</span>
-              <strong className="kpi-num">
-                {resumen.activos} <small>/ {resumen.total}</small>
-              </strong>
+              <span className="kpi-box__icon kpi-box__icon--verde">
+                <IconLots />
+              </span>
+              <div className="kpi-box__body">
+                <span className="kpi-label">Lotes activos</span>
+                <strong className="kpi-num">
+                  {resumen.activos} <small>/ {resumen.total}</small>
+                </strong>
+              </div>
             </article>
+
             <article className="kpi-box">
-              <span className="kpi-label">Aves en crianza</span>
-              <strong className="kpi-num">
-                {resumen.avesActuales.toLocaleString("es-PE")}
-              </strong>
+              <span className="kpi-box__icon kpi-box__icon--teal">
+                <IconBirds />
+              </span>
+              <div className="kpi-box__body">
+                <span className="kpi-label">Aves en crianza</span>
+                <strong className="kpi-num">
+                  {resumen.avesActuales.toLocaleString("es-PE")}
+                </strong>
+              </div>
             </article>
+
             <article className="kpi-box">
-              <span className="kpi-label">Muertes registradas</span>
-              <strong className="kpi-num">
-                {resumen.muertesTotales.toLocaleString("es-PE")}
-              </strong>
+              <span className="kpi-box__icon kpi-box__icon--ambar">
+                <IconPulse />
+              </span>
+              <div className="kpi-box__body">
+                <span className="kpi-label">Muertes registradas</span>
+                <strong className="kpi-num">
+                  {resumen.muertesTotales.toLocaleString("es-PE")}
+                </strong>
+              </div>
             </article>
           </section>
 
-          <div className="filter-tabs" role="tablist" aria-label="Filtrar lotes">
-            {[
-              { id: "TODOS", label: "Todos" },
-              { id: "ACTIVOS", label: "Activos" },
-              { id: "INACTIVOS", label: "Inactivos" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={filtroEstado === tab.id}
-                className={`filter-tab ${filtroEstado === tab.id ? "is-active" : ""}`}
-                onClick={() => setFiltroEstado(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="filter-bar">
+            <div
+              className="segmented-control"
+              role="tablist"
+              aria-label="Filtrar lotes"
+            >
+              {FILTROS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filtroEstado === tab.id}
+                  className={`segment-btn ${filtroEstado === tab.id ? "is-active" : ""
+                    }`}
+                  onClick={() => setFiltroEstado(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </>
       )}
 
+      {/* ============================================
+          SKELETON
+          ============================================ */}
       {cargando && (
-        <div className="skeleton-grid">
-          <div className="skeleton-card"><div className="skeleton-body" /></div>
-          <div className="skeleton-card"><div className="skeleton-body" /></div>
-          <div className="skeleton-card"><div className="skeleton-body" /></div>
+        <div className="cards-container" aria-busy="true">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="skeleton-card" aria-hidden="true">
+              <div className="skeleton-top" />
+              <div className="skeleton-line lg" />
+              <div className="skeleton-line md" />
+              <div className="skeleton-line sm" />
+            </div>
+          ))}
         </div>
       )}
 
+      {/* ============================================
+          ERROR
+          ============================================ */}
       {!cargando && error && (
-        <div className="estado-vacio">
-          <h3>Error al cargar lotes</h3>
+        <div className="estado-vacio estado-vacio--error">
+          <div className="estado-vacio__icon estado-vacio__icon--error">
+            <IconAlert />
+          </div>
+          <h3>No se pudieron cargar los lotes</h3>
           <p>{error}</p>
-          <button type="button" className="btn-nuevo" onClick={cargarLotes}>
-            Reintentar
+          <button type="button" className="btn btn--primary" onClick={cargarLotes}>
+            <span className="btn__icon">
+              <IconRefresh />
+            </span>
+            Reintentar conexión
           </button>
         </div>
       )}
 
+      {/* ============================================
+          SIN LOTES
+          ============================================ */}
       {!cargando && !error && listaLotes.length === 0 && (
         <div className="estado-vacio">
-          <h3>No hay lotes registrados</h3>
-          <p>Crea tu primer lote para comenzar el monitoreo sanitario y productivo.</p>
+          <div className="estado-vacio__icon">
+            <IconEmptyLots />
+          </div>
+          <h3>Aún no tienes lotes registrados</h3>
+          <p>
+            Crea tu primer lote para comenzar el monitoreo sanitario y
+            productivo de tus aves.
+          </p>
+          <button type="button" className="btn btn--primary" onClick={abrirModal}>
+            <span className="btn__icon">
+              <IconPlus />
+            </span>
+            Crear primer lote
+          </button>
         </div>
       )}
 
-      {!cargando && !error && listaLotes.length > 0 && lotesFiltrados.length === 0 && (
+      {/* ============================================
+          SIN COINCIDENCIAS
+          ============================================ */}
+      {sinCoincidencias && (
         <div className="estado-vacio">
+          <div className="estado-vacio__icon estado-vacio__icon--neutral">
+            <IconLots />
+          </div>
           <h3>No hay lotes en este estado</h3>
           <p>Cambia el filtro para ver los demás lotes registrados.</p>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => setFiltroEstado("TODOS")}
+          >
+            Ver todos
+          </button>
         </div>
       )}
 
+      {/* ============================================
+          GRID
+          ============================================ */}
       {!cargando && !error && lotesFiltrados.length > 0 && (
         <div className="cards-container">
           {lotesFiltrados.map((lote, index) => (
             <CardLote
-              key={lote.lote_id ?? index}
+              key={idLoteDe(lote) ?? index}
               lote={lote}
               index={index}
               onSeleccionar={setLoteSeleccionado}
+              onEditar={abrirEditar}
+              onCambiarEstado={alternarEstado}
+              cambiandoEstado={idEstadoEnProceso === idLoteDe(lote)}
             />
           ))}
         </div>
       )}
 
+      {/* ============================================
+          MODAL
+          ============================================ */}
       {modalAbierto && (
         <div
           className="modal-overlay"
@@ -384,26 +686,32 @@ export default function Lotes() {
             if (e.target === e.currentTarget) cerrarModal();
           }}
         >
-          <div className="modal">
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-lote-titulo">
             <div className="modal-header">
-              <h2 className="modal-title">Registrar nuevo lote</h2>
+              <div>
+                <h2 id="modal-lote-titulo" className="modal-title">
+                  {esEdicion ? "Editar lote" : "Registrar nuevo lote"}
+                </h2>
+                <p className="modal-subtitle">
+                  {esEdicion
+                    ? `Actualiza los datos del lote #${idLoteDe(loteEditando) ?? "—"}`
+                    : "Asigna un galpón y define los datos iniciales del lote"}
+                </p>
+              </div>
               <button
                 type="button"
                 className="btn-cerrar-modal"
                 aria-label="Cerrar"
                 onClick={cerrarModal}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <IconClose />
               </button>
             </div>
 
-            <form className="form-grid" onSubmit={guardarNuevoLote}>
+            <form className="form-grid" onSubmit={manejarSubmit}>
               <div className="form-group full-width">
                 <label className="form-label" htmlFor="galponKey">
-                  Galpón *
+                  Galpón <span className="req">*</span>
                 </label>
                 <select
                   id="galponKey"
@@ -416,12 +724,19 @@ export default function Lotes() {
                   autoFocus
                 >
                   <option value="">
-                    {cargandoGalpones ? "Cargando galpones..." : "Seleccione un galpón"}
+                    {cargandoGalpones
+                      ? "Cargando galpones..."
+                      : "Seleccione un galpón"}
                   </option>
                   {galpones.map((g, idx) => {
                     const clave = obtenerClaveGalpon(g, idx);
+                    const inactivo = g.estado === false;
                     return (
-                      <option key={clave} value={clave}>
+                      <option
+                        key={clave}
+                        value={clave}
+                        disabled={inactivo && clave !== form.galponKey}
+                      >
                         {obtenerEtiquetaGalpon(g, idx)}
                       </option>
                     );
@@ -431,7 +746,7 @@ export default function Lotes() {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="cantidad_inicial">
-                  Cantidad inicial *
+                  Cantidad inicial <span className="req">*</span>
                 </label>
                 <input
                   type="number"
@@ -448,7 +763,7 @@ export default function Lotes() {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="fecha_ingreso">
-                  Fecha de ingreso *
+                  Fecha de ingreso <span className="req">*</span>
                 </label>
                 <input
                   type="date"
@@ -496,11 +811,24 @@ export default function Lotes() {
               </div>
 
               <div className="modal-footer full-width">
-                <button type="button" className="btn-cancelar" onClick={cerrarModal}>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={cerrarModal}
+                  disabled={guardando}
+                >
                   Cancelar
                 </button>
-                <button type="submit" className="btn-guardar" disabled={guardando}>
-                  {guardando ? "Guardando..." : "Guardar lote"}
+                <button
+                  type="submit"
+                  className="btn btn--primary"
+                  disabled={guardando}
+                >
+                  {guardando
+                    ? "Guardando..."
+                    : esEdicion
+                      ? "Guardar cambios"
+                      : "Guardar lote"}
                 </button>
               </div>
             </form>
@@ -508,8 +836,19 @@ export default function Lotes() {
         </div>
       )}
 
-      <div className={`toast ${toast.visible ? "show" : ""} ${toast.esError ? "error" : ""}`}>
-        <span>{toast.mensaje}</span>
+      {/* ============================================
+          TOAST
+          ============================================ */}
+      <div
+        className={`toast ${toast.visible ? "show" : ""} ${toast.esError ? "error" : ""
+          }`}
+        role="status"
+        aria-live="polite"
+      >
+        <span className="toast__icon">
+          {toast.esError ? <IconAlert /> : <IconCheck />}
+        </span>
+        <span className="toast__msg">{toast.mensaje}</span>
       </div>
     </main>
   );

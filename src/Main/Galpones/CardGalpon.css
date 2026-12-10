@@ -144,6 +144,81 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Acciones de la tarjeta */
+.galpon-card__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 12px;
+}
+
+.galpon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.galpon-action svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.galpon-action:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.galpon-action:focus-visible {
+  outline: 2px solid rgba(22, 163, 74, 0.5);
+  outline-offset: 2px;
+}
+
+.galpon-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.galpon-action--estado:hover:not(:disabled) {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.galpon-action--danger {
+  color: #b91c1c;
+}
+
+.galpon-action--danger:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+@media (max-width: 360px) {
+  .galpon-card__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 .galpon-card.is-clickable:hover .galpon-card__meta {
   color: #15803d;
 }

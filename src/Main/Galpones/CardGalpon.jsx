@@ -1,6 +1,36 @@
 import "./CardGalpon.css";
 
-export default function CardGalpon({ galpon, onSeleccionar }) {
+const IconEdit = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+  </svg>
+);
+
+const IconTrash = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M19 6l-1 14H6L5 6" />
+    <path d="M10 11v5M14 11v5" />
+  </svg>
+);
+
+const IconPower = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+    <path d="M12 2v10" />
+  </svg>
+);
+
+export default function CardGalpon({
+  galpon,
+  onSeleccionar,
+  onEditar,
+  onEliminar,
+  onCambiarEstado,
+  cambiandoEstado = false,
+}) {
   if (!galpon) return null;
 
   const idGalpon = galpon.id_galpon ?? galpon.id ?? "";
@@ -77,6 +107,45 @@ export default function CardGalpon({ galpon, onSeleccionar }) {
         <span className="galpon-card__meta">
           {densidad ? `${densidad} aves/m²` : esInteractivo ? "Ver lotes →" : ""}
         </span>
+      </div>
+
+      <div
+        className="galpon-card__actions"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="galpon-action galpon-action--estado"
+          onClick={() => onCambiarEstado?.(galpon)}
+          disabled={cambiandoEstado || typeof onCambiarEstado !== "function"}
+          title={estaActivo ? "Desactivar galpón" : "Activar galpón"}
+        >
+          <IconPower />
+          {cambiandoEstado ? "Cambiando..." : estaActivo ? "Desactivar" : "Activar"}
+        </button>
+
+        <button
+          type="button"
+          className="galpon-action"
+          onClick={() => onEditar?.(galpon)}
+          disabled={typeof onEditar !== "function"}
+          title="Editar galpón"
+        >
+          <IconEdit />
+          Editar
+        </button>
+
+        <button
+          type="button"
+          className="galpon-action galpon-action--danger"
+          onClick={() => onEliminar?.(galpon)}
+          disabled={typeof onEliminar !== "function"}
+          title="Eliminar galpón"
+        >
+          <IconTrash />
+          Eliminar
+        </button>
       </div>
     </article>
   );

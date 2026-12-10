@@ -1,0 +1,186 @@
+@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap");
+
+.dash {
+  --dash-fondo: #edf0ea;
+  --dash-superficie: #fbfcfa;
+  --dash-tinta: #1d2b24;
+  --dash-suave: #55655c;
+  --dash-linea: #d3dacf;
+  --dash-verde: #2f6b4f;
+  --dash-paja: #8f6205;
+  --dash-alerta: #a8321f;
+  --dash-alerta-claro: #f3d9d3;
+
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+  background: var(--dash-fondo);
+  color: var(--dash-tinta);
+  font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.dash *, .dash *::before, .dash *::after { box-sizing: border-box; }
+.dash h1, .dash h2, .dash h3, .dash p, .dash dl, .dash dd, .dash ul { margin: 0; padding: 0; }
+.dash ul { list-style: none; }
+
+/* ---------- Cabecera ---------- */
+.dash-cabecera {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 1rem; margin-bottom: 1.25rem;
+}
+.dash-cabecera h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.02em;
+}
+.dash-boton {
+  padding: 0.55rem 1rem; border: 1px solid var(--dash-verde); border-radius: 4px;
+  background: var(--dash-verde); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+}
+.dash-boton:hover:not(:disabled) { background: #265a42; }
+.dash-boton:disabled { opacity: 0.6; cursor: progress; }
+.dash button:focus-visible, .dash input:focus-visible, .dash svg:focus-visible {
+  outline: 3px solid var(--dash-verde); outline-offset: 2px;
+}
+
+/* ---------- Resumen (Tarjetas superiores) ---------- */
+.dash-resumen {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  margin-bottom: 1.5rem; border: 1px solid var(--dash-linea); border-radius: 6px;
+  background: var(--dash-superficie);
+}
+.dash-indicador {
+  display: flex; flex-direction: column; gap: 0.15rem;
+  padding: 1rem 1.25rem; border-left: 1px solid var(--dash-linea);
+}
+.dash-indicador:first-child { border-left: 0; }
+.dash-indicador dt { color: var(--dash-suave); font-size: 0.875rem; }
+.dash-indicador dd {
+  font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.dash-indicador-detalle { color: var(--dash-suave); font-size: 0.8125rem; }
+
+/* ---------- Mensajes ---------- */
+.dash-mensaje {
+  padding: 0.75rem 1rem; border-radius: 4px;
+  background: var(--dash-superficie); color: var(--dash-suave);
+}
+.dash-mensaje.error {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;
+  margin-bottom: 1rem; border: 1px solid var(--dash-alerta);
+  background: var(--dash-alerta-claro); color: var(--dash-alerta);
+}
+.dash-vacio { color: var(--dash-suave); font-size: 0.9375rem; }
+
+/* =========================================================
+   SECCIÓN PRECIOS (Gráficos)
+   ========================================================= */
+.dash-precios {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem clamp(0.75rem, 2.5vw, 1.5rem) 1.5rem;
+  border: 1px solid var(--dash-linea);
+  border-radius: 6px;
+  background: var(--dash-superficie);
+}
+.dash-precios-cabecera {
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 0.75rem;
+}
+.dash-precios-cabecera > div:first-child { flex: 1 1 24rem; max-width: 44rem; }
+.dash-precios-cabecera h2 {
+  margin-bottom: 0.35rem; font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  font-weight: 700; letter-spacing: -0.015em; line-height: 1.25;
+}
+.dash-nota, .dash-aviso { color: var(--dash-suave); font-size: 0.875rem; }
+.dash-aviso { margin-top: 0.25rem; color: var(--dash-paja); }
+
+/* ---------- Leyenda ---------- */
+.dash-leyenda {
+  display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem;
+  margin-bottom: 0.5rem; color: var(--dash-suave); font-size: 0.8125rem;
+}
+.dash-leyenda li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.dash-sw {
+  display: inline-block; width: 1.4rem; height: 0;
+  border-top: 3px solid var(--dash-tinta);
+}
+.dash-sw.ganancia, .dash-sw.perdida { height: 0.7rem; border-top: 0; border-radius: 2px; }
+.dash-sw.ganancia { background: rgba(47, 107, 79, 0.35); }
+.dash-sw.perdida { background: rgba(168, 50, 31, 0.35); }
+
+/* Líneas de lotes en la leyenda */
+.dash-sw.lote { border-top: 2px dashed currentColor; background: transparent; }
+.dash-sw.lote.lote-1 { color: #c2410c; }
+.dash-sw.lote.lote-2 { color: #7c3aed; }
+.dash-sw.lote.lote-3 { color: #0891b2; }
+.dash-sw.lote.lote-4 { color: #b45309; }
+.dash-sw.lote.lote-5 { color: #be185d; }
+
+/* ---------- Gráfico SVG ---------- */
+.dash-lienzo { position: relative; width: 100%; }
+.dash svg { display: block; max-width: 100%; overflow: visible; }
+.dash svg text {
+  fill: var(--dash-suave); font-family: inherit; font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ejes */
+.dash svg text.dash-eje-precio { fill: var(--dash-tinta); font-weight: 600; }
+.dash svg text.dash-eje-costo  { fill: var(--dash-paja); font-weight: 600; font-size: 10px; }
+
+/* Rejilla y cero */
+.dash-rejilla { stroke: var(--dash-linea); stroke-width: 1; }
+
+/* Línea de precio */
+.dash-linea-precio {
+  fill: none; stroke: var(--dash-tinta); stroke-width: 2.25;
+  stroke-linejoin: round; stroke-linecap: round;
+}
+
+/* Líneas de lotes (colores dinámicos) */
+.dash-linea-lote { stroke-width: 1.6; stroke-dasharray: 6 4; opacity: 0.9; }
+.dash-linea-lote.lote-1 { stroke: #c2410c; }
+.dash-linea-lote.lote-2 { stroke: #7c3aed; }
+.dash-linea-lote.lote-3 { stroke: #0891b2; }
+.dash-linea-lote.lote-4 { stroke: #b45309; }
+.dash-linea-lote.lote-5 { stroke: #be185d; }
+
+/* Áreas */
+.dash-ganancia { fill: rgba(47, 107, 79, 0.15); }
+
+/* Puntos y marcas */
+.dash-marca { fill: var(--dash-superficie); stroke: var(--dash-tinta); stroke-width: 1.5; }
+.dash-punto-hoy { fill: var(--dash-tinta); stroke: var(--dash-superficie); stroke-width: 2; }
+.dash-cruz { stroke: var(--dash-tinta); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.dash-punto-activo { fill: var(--dash-superficie); stroke: var(--dash-tinta); stroke-width: 2.5; pointer-events: none; }
+
+.dash-punto-lote { fill: var(--dash-superficie); stroke-width: 2; pointer-events: none; }
+.dash-punto-lote.lote-1 { stroke: #c2410c; }
+.dash-punto-lote.lote-2 { stroke: #7c3aed; }
+.dash-punto-lote.lote-3 { stroke: #0891b2; }
+.dash-punto-lote.lote-4 { stroke: #b45309; }
+.dash-punto-lote.lote-5 { stroke: #be185d; }
+
+/* Etiquetas a la derecha */
+.dash svg text.dash-etiqueta { font-weight: 700; }
+.dash svg text.precio { fill: var(--dash-tinta); }
+.dash svg text.lote { fill: var(--dash-paja); font-weight: 600; font-size: 10px; }
+.dash svg text.ganas { fill: var(--dash-verde); }
+.dash svg text.pierdes { fill: var(--dash-alerta); }
+
+/* ---------- Tooltip ---------- */
+.dash-tip {
+  position: absolute; z-index: 2; display: flex; flex-direction: column;
+  gap: 0.1rem; min-width: 11rem; padding: 0.55rem 0.75rem;
+  border: 1px solid var(--dash-tinta); border-radius: 4px;
+  background: var(--dash-superficie);
+  box-shadow: 0 2px 8px rgba(29, 43, 36, 0.18);
+  font-size: 0.8125rem; transform: translateX(-50%); pointer-events: none;
+}
+.dash-tip .ganas { color: var(--dash-verde); font-weight: 700; }
+.dash-tip .pierdes { color: var(--dash-alerta); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dash * { transition: none !important; animation: none !important; }
+}

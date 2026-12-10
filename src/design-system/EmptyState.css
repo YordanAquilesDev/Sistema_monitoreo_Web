@@ -1,0 +1,43 @@
+/* ==========================================
+   EMPTY STATE COMPONENT
+   ========================================== */
+.ds-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--ds-space-12) var(--ds-space-6);
+  background: var(--ds-bg-surface);
+  border: 1px dashed var(--ds-color-neutral-300);
+  border-radius: var(--ds-radius-xl);
+  min-height: 220px;
+}
+
+.ds-empty-state__icon {
+  display: inline-flex;
+  color: var(--ds-color-neutral-300);
+  margin-bottom: var(--ds-space-4);
+}
+
+.ds-empty-state__title {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-font-bold);
+  color: var(--ds-text-primary);
+}
+
+.ds-empty-state__description {
+  margin: 0 0 var(--ds-space-6);
+  font-size: var(--ds-text-base);
+  color: var(--ds-text-secondary);
+  line-height: var(--ds-leading-relaxed);
+  max-width: 320px;
+}
+
+.ds-empty-state__action {
+  display: flex;
+  gap: var(--ds-space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+}

@@ -1,0 +1,48 @@
+/* ==========================================
+   PAGE HEADER COMPONENT
+   ========================================== */
+.ds-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--ds-space-6);
+}
+
+.ds-page-header__main {
+  min-width: 0;
+}
+
+.ds-page-header__eyebrow {
+  display: inline-block;
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-font-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ds-color-primary-600);
+  margin-bottom: var(--ds-space-1);
+}
+
+.ds-page-header__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  font-weight: var(--ds-font-extrabold);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ds-text-primary);
+}
+
+.ds-page-header__subtitle {
+  margin: var(--ds-space-1) 0 0;
+  font-size: var(--ds-text-base);
+  color: var(--ds-text-secondary);
+  font-weight: 500;
+}
+
+.ds-page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  flex-wrap: wrap;
+}
