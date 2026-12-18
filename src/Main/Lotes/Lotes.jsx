@@ -395,7 +395,7 @@ export default function Lotes() {
       }
       if (idEstadoEnProceso === id) return;
 
-      const nuevoEstado = !Boolean(lote.estado);
+      const nuevoEstado = !lote.estado;
       setIdEstadoEnProceso(id);
       try {
         const actualizado = await actualizarLote(
@@ -451,8 +451,8 @@ export default function Lotes() {
   }, [listaLotes]);
 
   const lotesFiltrados = useMemo(() => {
-    if (filtroEstado === "ACTIVOS") return listaLotes.filter((l) => Boolean(l.estado));
-    if (filtroEstado === "INACTIVOS") return listaLotes.filter((l) => !Boolean(l.estado));
+    if (filtroEstado === "ACTIVOS") return listaLotes.filter((l) => l.estado);
+    if (filtroEstado === "INACTIVOS") return listaLotes.filter((l) => !l.estado);
     return listaLotes;
   }, [listaLotes, filtroEstado]);
 

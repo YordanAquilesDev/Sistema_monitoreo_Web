@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiServer } from "../../utils/apiServer.jsx";
 import "./Dashboard.css";
 
@@ -14,7 +14,6 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 /* =========================================================
    UTILIDADES
    ========================================================= */
-const formatoSoles = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" });
 const formatoEntero = new Intl.NumberFormat("es-PE");
 
 const kg = (n) => `${Number(n ?? 0).toFixed(2)} kg`;
@@ -47,7 +46,7 @@ function ticksBonitos(min, max, cantidad) {
   return ticks;
 }
 
-function marcasX(t0, t1, ancho) {
+function marcasX(t0, t1) {
   const dias = (t1 - t0) / DIA;
   const paso = Math.max(1, Math.round(dias / 6));
   const marcas = [];
@@ -117,7 +116,8 @@ function useAncho(ref) {
    GRÁFICO PRINCIPAL con DOBLE EJE Y
    ========================================================= */
 function GraficoPrecioLotes({ puntos, lotes, ancho }) {
-  const idClip = useRef(`dash-${Math.random().toString(36).slice(2, 8)}`).current;
+  // Id estable entre renders para el clipPath del SVG (useId evita Math.random en render).
+  const idClip = `dash-${useId().replace(/:/g, "")}`;
   const [activo, setActivo] = useState(null);
 
   const alto = ancho < 560 ? 340 : 440;
@@ -279,7 +279,7 @@ function GraficoPrecioLotes({ puntos, lotes, ancho }) {
           </text>
         ))}
 
-        {marcasX(t0, t1, w).map((mk) => (
+        {marcasX(t0, t1).map((mk) => (
           <text key={mk.t} x={x(mk.t)} y={alto - 8} textAnchor="middle">
             {mk.texto}
           </text>
@@ -397,12 +397,13 @@ function SeccionPrecios({ lotes }) {
       const arr = Array.isArray(datos) ? datos : datos?.data ?? [];
       if (arr.length < 2) throw new Error("Sin datos suficientes");
       setEstado({ cargando: false, error: null, precios: arr });
-    } catch (e) {
-      // Simulación cuando el backend falla (porque aún no tienes el endpoint)
+    } catch {
+      // Respaldo: sin el endpoint de precios se grafica una serie simulada.
+      // El aviso deja explícito en la UI que los valores NO vienen del backend.
       const sim = simularPrecios(desde, hasta);
       setEstado({
         cargando: false,
-        error: ``,   //Error disfrasado de exito
+        error: "Precios simulados: no se pudo obtener /precios_mercado.",
         precios: sim,
       });
     }

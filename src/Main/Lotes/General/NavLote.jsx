@@ -34,14 +34,6 @@ const IconBarn = () => (
   </svg>
 );
 
-const IconAlertDot = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3 2 21h20L12 3z" />
-    <path d="M12 10v5" />
-    <circle cx="12" cy="18" r="0.7" fill="currentColor" />
-  </svg>
-);
-
 export default function NavLote({
   idLote,
   nombreGalpon,

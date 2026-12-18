@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiServer } from "../../../utils/apiServer";
 import "./Medicinas.css";
 
@@ -9,7 +9,8 @@ function Medicinas({ idLote, onActualizado }) {
   const [errorAccion, setErrorAccion] = useState(null);
   const [actualizando, setActualizando] = useState(null);
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
+    if (idLote == null) return;
     try {
       setCargando(true);
       setError(null);
@@ -23,11 +24,11 @@ function Medicinas({ idLote, onActualizado }) {
     } finally {
       setCargando(false);
     }
-  };
+  }, [idLote]);
 
   useEffect(() => {
-    if (idLote != null) cargar();
-  }, [idLote]);
+    cargar();
+  }, [cargar]);
 
   const cambiarEstado = async (aplicacion) => {
     const nuevoEstado = !aplicacion.estado;
